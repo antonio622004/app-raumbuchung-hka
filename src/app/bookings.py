@@ -41,25 +41,30 @@ class AlreadyBooked(Exception):
 
 class BookingStore:
     def __init__(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        with self._connect() as db:
-            db.execute(
-                """CREATE TABLE IF NOT EXISTS booking (
-                    day TEXT NOT NULL,
-                    room TEXT NOT NULL,
-                    slot TEXT NOT NULL,
-                    person TEXT NOT NULL,
-                    created TEXT NOT NULL,
-                    PRIMARY KEY (day, room, slot)
-                )"""
-            )
+        self._ready = False
 
     @classmethod
     def from_env(cls) -> "BookingStore":
         return cls(Path(os.environ.get("DATA_DIR", "build/data")) / "raumbuchung.sqlite3")
 
     def _connect(self) -> sqlite3.Connection:
+        # Datei und Tabelle erst beim ersten Zugriff anlegen, nicht beim Start: Der Container startet schreibgeschützt,
+        # /data ist erst mit dem Volume beschreibbar. /healthz braucht die Datenbank nicht.
+        if not self._ready:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with sqlite3.connect(self.path, timeout=5) as db:
+                db.execute(
+                    """CREATE TABLE IF NOT EXISTS booking (
+                        day TEXT NOT NULL,
+                        room TEXT NOT NULL,
+                        slot TEXT NOT NULL,
+                        person TEXT NOT NULL,
+                        created TEXT NOT NULL,
+                        PRIMARY KEY (day, room, slot)
+                    )"""
+                )
+            self._ready = True
         return sqlite3.connect(self.path, timeout=5)
 
     def for_day(self, day: date) -> dict[tuple[str, str], str]:
