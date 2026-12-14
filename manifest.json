@@ -1,8 +1,9 @@
 {
   "slug": "raumbuchung-hka",
   "name": "Raumbuchung",
+  "name_en": "Room booking",
   "category": "Sonstiges",
-  "menu": { "label": "Raum buchen", "icon": "room" },
+  "menu": { "label": "Raum buchen", "label_en": "Book a room", "icon": "room" },
   "roles": ["student", "employee", "professor"],
   "version": "0.1.0"
 }
